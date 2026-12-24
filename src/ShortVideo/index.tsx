@@ -1,9 +1,11 @@
 import React from "react";
+import { Audio } from "@remotion/media";
 import {
   AbsoluteFill,
   interpolate,
   Sequence,
   spring,
+  staticFile,
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
@@ -547,6 +549,7 @@ export const ShortVideo: React.FC = () => {
       }}
     >
       <Backdrop />
+      <Audio src={staticFile("voiceover.mp3")} volume={1.0} />
       <TopHeader />
 
       <Sequence durationInFrames={64}>
