@@ -23,12 +23,12 @@ import {
   StartupAppsWidget,
 } from "./components";
 
-const TOTAL_FRAMES = 300;
-
 const Backdrop: React.FC = () => {
   const frame = useCurrentFrame();
-  const driftA = Math.sin(frame / 42) * 36;
-  const driftB = Math.cos(frame / 50) * 44;
+  const { fps } = useVideoConfig();
+  const t = frame / fps;
+  const driftA = Math.sin(t * 0.72) * 36;
+  const driftB = Math.cos(t * 0.6) * 44;
 
   return (
     <AbsoluteFill
@@ -77,8 +77,10 @@ const Backdrop: React.FC = () => {
 
 const TopHeader: React.FC = () => {
   const frame = useCurrentFrame();
+  const { durationInFrames } = useVideoConfig();
+  const safeLastFrame = Math.max(1, durationInFrames - 1);
   const batteryPct = Math.round(
-    interpolate(frame, [0, TOTAL_FRAMES - 1], [28, 96], {
+    interpolate(frame, [0, safeLastFrame], [28, 96], {
       extrapolateLeft: "clamp",
       extrapolateRight: "clamp",
     }),
@@ -141,34 +143,45 @@ const TopHeader: React.FC = () => {
   );
 };
 
-const IntroScene: React.FC = () => {
+const IntroScene: React.FC<{ duration: number }> = ({ duration }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
+
+  const springDur = Math.max(6, Math.round(duration * 0.35));
+  const titleDelay = Math.round(duration * 0.09);
+  const subDelay = Math.round(duration * 0.22);
+  const exitStart = Math.max(1, Math.round(duration * 0.78));
+  const exitEnd = Math.max(exitStart + 1, duration - 1);
+  const chargeStart = Math.round(duration * 0.06);
+  const chargeEnd = Math.max(chargeStart + 1, Math.round(duration * 0.65));
 
   const enter = spring({
     frame,
     fps,
+    durationInFrames: springDur,
     config: { damping: 14, stiffness: 120 },
   });
   const titleEnter = spring({
-    frame: Math.max(0, frame - 6),
+    frame: Math.max(0, frame - titleDelay),
     fps,
+    durationInFrames: springDur,
     config: { damping: 15, stiffness: 120 },
   });
   const subEnter = spring({
-    frame: Math.max(0, frame - 14),
+    frame: Math.max(0, frame - subDelay),
     fps,
+    durationInFrames: springDur,
     config: { damping: 16, stiffness: 120 },
   });
-  const exitOpacity = interpolate(frame, [50, 62], [1, 0], {
+  const exitOpacity = interpolate(frame, [exitStart, exitEnd], [1, 0], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
-  const exitY = interpolate(frame, [50, 62], [0, -32], {
+  const exitY = interpolate(frame, [exitStart, exitEnd], [0, -32], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
-  const charge = interpolate(frame, [4, 42], [0.22, 0.88], {
+  const charge = interpolate(frame, [chargeStart, chargeEnd], [0.22, 0.88], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
@@ -281,27 +294,37 @@ const TipScene: React.FC<{
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
+  const springDur = Math.max(6, Math.round(duration * 0.28));
+  const textDelay = Math.round(duration * 0.08);
+  const widgetDelay = Math.round(duration * 0.16);
+  const exitLength = Math.max(4, Math.round(duration * 0.13));
+  const exitStart = Math.max(1, duration - exitLength);
+  const exitEnd = Math.max(exitStart + 1, duration - 1);
+
   const cardSpring = spring({
     frame,
     fps,
+    durationInFrames: springDur,
     config: { damping: 14, stiffness: 135 },
   });
   const textSpring = spring({
-    frame: Math.max(0, frame - 6),
+    frame: Math.max(0, frame - textDelay),
     fps,
+    durationInFrames: springDur,
     config: { damping: 15, stiffness: 130 },
   });
   const widgetSpring = spring({
-    frame: Math.max(0, frame - 12),
+    frame: Math.max(0, frame - widgetDelay),
     fps,
+    durationInFrames: springDur,
     config: { damping: 16, stiffness: 120 },
   });
 
-  const fadeOut = interpolate(frame, [duration - 10, duration - 1], [1, 0], {
+  const fadeOut = interpolate(frame, [exitStart, exitEnd], [1, 0], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
-  const slideOutX = interpolate(frame, [duration - 10, duration - 1], [0, -56], {
+  const slideOutX = interpolate(frame, [exitStart, exitEnd], [0, -56], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
@@ -432,18 +455,23 @@ const TipScene: React.FC<{
   );
 };
 
-const OutroScene: React.FC = () => {
+const OutroScene: React.FC<{ duration: number }> = ({ duration }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
+
+  const springDur = Math.max(5, Math.round(duration * 0.45));
+  const listDelay = Math.round(duration * 0.16);
 
   const pop = spring({
     frame,
     fps,
+    durationInFrames: springDur,
     config: { damping: 12, stiffness: 150 },
   });
   const listIn = spring({
-    frame: Math.max(0, frame - 6),
+    frame: Math.max(0, frame - listDelay),
     fps,
+    durationInFrames: springDur,
     config: { damping: 15, stiffness: 135 },
   });
 
@@ -540,6 +568,36 @@ const OutroScene: React.FC = () => {
 
 export const ShortVideo: React.FC = () => {
   const frame = useCurrentFrame();
+  const { durationInFrames, fps } = useVideoConfig();
+
+  const overlap = Math.max(2, Math.min(8, Math.round(durationInFrames * 0.02)));
+  const introEndBase = Math.round(durationInFrames * 0.2);
+  const tip1EndBase = Math.round(durationInFrames * 0.44);
+  const tip2EndBase = Math.round(durationInFrames * 0.68);
+  const tip3EndBase = Math.round(durationInFrames * 0.89);
+
+  const introDuration = Math.min(durationInFrames, introEndBase + overlap);
+
+  const tip1From = Math.max(0, introEndBase - overlap);
+  const tip1Duration = Math.min(
+    durationInFrames - tip1From,
+    tip1EndBase - tip1From + overlap,
+  );
+
+  const tip2From = Math.max(0, tip1EndBase - overlap);
+  const tip2Duration = Math.min(
+    durationInFrames - tip2From,
+    tip2EndBase - tip2From + overlap,
+  );
+
+  const tip3From = Math.max(0, tip2EndBase - overlap);
+  const tip3Duration = Math.min(
+    durationInFrames - tip3From,
+    tip3EndBase - tip3From + overlap,
+  );
+
+  const outroFrom = Math.max(0, tip3EndBase - overlap);
+  const outroDuration = Math.max(1, durationInFrames - outroFrom);
 
   return (
     <AbsoluteFill
@@ -552,51 +610,55 @@ export const ShortVideo: React.FC = () => {
       <Audio src={staticFile("voiceover.mp3")} volume={1.0} />
       <TopHeader />
 
-      <Sequence durationInFrames={64}>
-        <IntroScene />
+      <Sequence durationInFrames={introDuration}>
+        <IntroScene duration={introDuration} />
       </Sequence>
 
-      <Sequence from={58} durationInFrames={76}>
+      <Sequence from={tip1From} durationInFrames={tip1Duration}>
         <TipScene
           step="01"
           title="Turn On Energy Saver"
           shortcut="Win + A  →  Energy Saver"
           description="Throttles background sync and dims your display slightly to extend battery immediately."
           icon={<BoltIcon size={52} />}
-          widget={<EnergySaverToggle />}
-          duration={76}
+          widget={<EnergySaverToggle duration={tip1Duration} />}
+          duration={tip1Duration}
         />
       </Sequence>
 
-      <Sequence from={128} durationInFrames={76}>
+      <Sequence from={tip2From} durationInFrames={tip2Duration}>
         <TipScene
           step="02"
           title="Lower Refresh & Brightness"
           shortcut="Settings → Display → 60 Hz"
           description="Cutting brightness to ~65% and switching to 60 Hz saves hours on high-refresh laptops."
           icon={<DisplayIcon size={52} />}
-          widget={<DisplayTuningWidget />}
-          duration={76}
+          widget={<DisplayTuningWidget duration={tip2Duration} />}
+          duration={tip2Duration}
         />
       </Sequence>
 
-      <Sequence from={198} durationInFrames={74}>
+      <Sequence from={tip3From} durationInFrames={tip3Duration}>
         <TipScene
           step="03"
           title="Disable Startup Apps"
           shortcut="Ctrl + Shift + Esc → Startup"
           description="Stop heavy launchers and idle apps from draining power the moment you log in."
           icon={<LayersIcon size={52} />}
-          widget={<StartupAppsWidget />}
-          duration={74}
+          widget={<StartupAppsWidget duration={tip3Duration} />}
+          duration={tip3Duration}
         />
       </Sequence>
 
-      <Sequence from={266} durationInFrames={34}>
-        <OutroScene />
+      <Sequence from={outroFrom} durationInFrames={outroDuration}>
+        <OutroScene duration={outroDuration} />
       </Sequence>
 
-      <ProgressBar frame={frame} durationInFrames={TOTAL_FRAMES} />
+      <ProgressBar
+        frame={frame}
+        durationInFrames={durationInFrames}
+        fps={fps}
+      />
     </AbsoluteFill>
   );
 };

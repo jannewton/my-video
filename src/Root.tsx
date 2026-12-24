@@ -1,8 +1,34 @@
-import { Composition, Folder } from "remotion";
+import {
+  CalculateMetadataFunction,
+  Composition,
+  Folder,
+  staticFile,
+} from "remotion";
+import { parseMedia } from "@remotion/media-parser";
 import { HelloWorld } from "./HelloWorld";
 import { Logo } from "./HelloWorld/Logo";
 import { Title } from "./HelloWorld/Title";
 import { ShortVideo } from "./ShortVideo";
+
+const SHORT_VIDEO_FPS = 30;
+
+const calculateShortVideoMetadata: CalculateMetadataFunction<
+  Record<string, unknown>
+> = async () => {
+  const { slowDurationInSeconds } = await parseMedia({
+    src: staticFile("voiceover.mp3"),
+    fields: {
+      slowDurationInSeconds: true,
+    },
+  });
+
+  return {
+    durationInFrames: Math.max(
+      60,
+      Math.ceil((slowDurationInSeconds + 0.5) * SHORT_VIDEO_FPS),
+    ),
+  };
+};
 
 // Each <Composition> is an entry in the sidebar!
 
@@ -55,9 +81,10 @@ export const RemotionRoot: React.FC = () => {
         id="ShortVideo"
         component={ShortVideo}
         durationInFrames={300}
-        fps={30}
+        fps={SHORT_VIDEO_FPS}
         width={1080}
         height={1920}
+        calculateMetadata={calculateShortVideoMetadata}
       />
 
     </>

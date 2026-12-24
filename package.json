@@ -10,7 +10,9 @@
   "private": true,
   "dependencies": {
     "@remotion/cli": "4.0.551",
+    "@remotion/media-parser": "^4.0.551",
     "@remotion/zod-types": "4.0.551",
+    "mediabunny": "^1.66.8",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "remotion": "4.0.551",

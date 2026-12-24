@@ -163,13 +163,16 @@ export const CheckCircleIcon: React.FC<{ size?: number }> = ({ size = 96 }) => (
 export const ProgressBar: React.FC<{
   frame: number;
   durationInFrames: number;
-}> = ({ frame, durationInFrames }) => {
-  const progress = interpolate(frame, [0, durationInFrames - 1], [0, 1], {
+  fps: number;
+}> = ({ frame, durationInFrames, fps }) => {
+  const safeLastFrame = Math.max(1, durationInFrames - 1);
+  const progress = interpolate(frame, [0, safeLastFrame], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
   const pct = Math.round(progress * 100);
-  const seconds = (frame / 30).toFixed(1);
+  const seconds = (frame / fps).toFixed(1);
+  const totalSeconds = (durationInFrames / fps).toFixed(1);
 
   return (
     <div
@@ -197,7 +200,7 @@ export const ProgressBar: React.FC<{
       >
         <span>
           <span style={{ color: COLORS.cyan }}>{seconds}s</span>
-          {" / 10.0s"}
+          {` / ${totalSeconds}s`}
         </span>
         <span style={{ color: COLORS.textSoft }}>{pct}%</span>
       </div>
@@ -240,13 +243,17 @@ export const ProgressBar: React.FC<{
   );
 };
 
-export const EnergySaverToggle: React.FC = () => {
+export const EnergySaverToggle: React.FC<{ duration: number }> = ({
+  duration,
+}) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
+  const toggleDelay = Math.round(duration * 0.24);
   const toggleSpring = spring({
-    frame: Math.max(0, frame - 18),
+    frame: Math.max(0, frame - toggleDelay),
     fps,
+    durationInFrames: Math.max(5, Math.round(duration * 0.28)),
     config: { damping: 14, stiffness: 160 },
   });
 
@@ -323,13 +330,17 @@ export const EnergySaverToggle: React.FC = () => {
   );
 };
 
-export const DisplayTuningWidget: React.FC = () => {
+export const DisplayTuningWidget: React.FC<{ duration: number }> = ({
+  duration,
+}) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
+  const shiftDelay = Math.round(duration * 0.22);
   const shift = spring({
-    frame: Math.max(0, frame - 16),
+    frame: Math.max(0, frame - shiftDelay),
     fps,
+    durationInFrames: Math.max(5, Math.round(duration * 0.3)),
     config: { damping: 16, stiffness: 130 },
   });
 
@@ -449,12 +460,14 @@ export const DisplayTuningWidget: React.FC = () => {
 };
 
 const STARTUP_ITEMS = [
-  { name: "Launcher Helper", impact: "High impact", disableAt: 14 },
-  { name: "Cloud Sync Agent", impact: "Medium impact", disableAt: 22 },
-  { name: "Idle Browser Tabs", impact: "High impact", disableAt: 30 },
+  { name: "Launcher Helper", impact: "High impact", disableRatio: 0.2 },
+  { name: "Cloud Sync Agent", impact: "Medium impact", disableRatio: 0.32 },
+  { name: "Idle Browser Tabs", impact: "High impact", disableRatio: 0.44 },
 ] as const;
 
-export const StartupAppsWidget: React.FC = () => {
+export const StartupAppsWidget: React.FC<{ duration: number }> = ({
+  duration,
+}) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
@@ -468,9 +481,11 @@ export const StartupAppsWidget: React.FC = () => {
       }}
     >
       {STARTUP_ITEMS.map((item) => {
+        const disableAt = Math.round(duration * item.disableRatio);
         const disabledProgress = spring({
-          frame: Math.max(0, frame - item.disableAt),
+          frame: Math.max(0, frame - disableAt),
           fps,
+          durationInFrames: Math.max(4, Math.round(duration * 0.22)),
           config: { damping: 16, stiffness: 170 },
         });
         const isDisabled = disabledProgress > 0.5;
