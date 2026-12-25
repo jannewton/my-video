@@ -566,9 +566,43 @@ const OutroScene: React.FC<{ duration: number }> = ({ duration }) => {
   );
 };
 
-export const ShortVideo: React.FC = () => {
+const MUSIC_VOLUME = 0.14;
+const POP_SFX_VOLUME = 0.25;
+const MUSIC_FADE_IN_FRAMES = 20;
+const MUSIC_FADE_OUT_FRAMES = 30;
+
+export type ShortVideoProps = {
+  hasMusic?: boolean;
+  hasPopSfx?: boolean;
+};
+
+export const ShortVideo: React.FC<ShortVideoProps> = ({
+  hasMusic = false,
+  hasPopSfx = false,
+}) => {
   const frame = useCurrentFrame();
   const { durationInFrames, fps } = useVideoConfig();
+
+  const musicFadeIn = interpolate(
+    frame,
+    [0, MUSIC_FADE_IN_FRAMES],
+    [0, 1],
+    {
+      extrapolateLeft: "clamp",
+      extrapolateRight: "clamp",
+    },
+  );
+  const fadeOutStart = Math.max(0, durationInFrames - MUSIC_FADE_OUT_FRAMES);
+  const musicFadeOut = interpolate(
+    frame,
+    [fadeOutStart, Math.max(fadeOutStart + 1, durationInFrames - 1)],
+    [1, 0],
+    {
+      extrapolateLeft: "clamp",
+      extrapolateRight: "clamp",
+    },
+  );
+  const musicVolume = MUSIC_VOLUME * musicFadeIn * musicFadeOut;
 
   const overlap = Math.max(2, Math.min(8, Math.round(durationInFrames * 0.02)));
   const introEndBase = Math.round(durationInFrames * 0.2);
@@ -598,6 +632,7 @@ export const ShortVideo: React.FC = () => {
 
   const outroFrom = Math.max(0, tip3EndBase - overlap);
   const outroDuration = Math.max(1, durationInFrames - outroFrom);
+  const popFrames = [tip1From, tip2From, tip3From, outroFrom];
 
   return (
     <AbsoluteFill
@@ -607,7 +642,17 @@ export const ShortVideo: React.FC = () => {
       }}
     >
       <Backdrop />
-      <Audio src={staticFile("voiceover.mp3")} volume={1.0} />
+      <Audio src={staticFile("voiceover.mp3")} volume={1} />
+      {hasMusic ? (
+        <Audio src={staticFile("music.mp3")} loop volume={musicVolume} />
+      ) : null}
+      {hasPopSfx
+        ? popFrames.map((popFrame) => (
+            <Sequence key={popFrame} from={popFrame} layout="none">
+              <Audio src={staticFile("sfx/pop.mp3")} volume={POP_SFX_VOLUME} />
+            </Sequence>
+          ))
+        : null}
       <TopHeader />
 
       <Sequence durationInFrames={introDuration}>

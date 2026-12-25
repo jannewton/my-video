@@ -8,25 +8,43 @@ import { parseMedia } from "@remotion/media-parser";
 import { HelloWorld } from "./HelloWorld";
 import { Logo } from "./HelloWorld/Logo";
 import { Title } from "./HelloWorld/Title";
-import { ShortVideo } from "./ShortVideo";
+import { ShortVideo, type ShortVideoProps } from "./ShortVideo";
 
 const SHORT_VIDEO_FPS = 30;
 
+const checkStaticAssetExists = async (assetPath: string): Promise<boolean> => {
+  try {
+    const response = await fetch(staticFile(assetPath), { method: "HEAD" });
+    return response.ok;
+  } catch {
+    return false;
+  }
+};
+
 const calculateShortVideoMetadata: CalculateMetadataFunction<
-  Record<string, unknown>
-> = async () => {
-  const { slowDurationInSeconds } = await parseMedia({
-    src: staticFile("voiceover.mp3"),
-    fields: {
-      slowDurationInSeconds: true,
-    },
-  });
+  ShortVideoProps
+> = async ({ props }) => {
+  const [{ slowDurationInSeconds }, hasMusic, hasPopSfx] = await Promise.all([
+    parseMedia({
+      src: staticFile("voiceover.mp3"),
+      fields: {
+        slowDurationInSeconds: true,
+      },
+    }),
+    checkStaticAssetExists("music.mp3"),
+    checkStaticAssetExists("sfx/pop.mp3"),
+  ]);
 
   return {
     durationInFrames: Math.max(
       60,
       Math.ceil((slowDurationInSeconds + 0.5) * SHORT_VIDEO_FPS),
     ),
+    props: {
+      ...props,
+      hasMusic,
+      hasPopSfx,
+    },
   };
 };
 
@@ -84,6 +102,10 @@ export const RemotionRoot: React.FC = () => {
         fps={SHORT_VIDEO_FPS}
         width={1080}
         height={1920}
+        defaultProps={{
+          hasMusic: false,
+          hasPopSfx: false,
+        }}
         calculateMetadata={calculateShortVideoMetadata}
       />
 
