@@ -11,6 +11,8 @@ import { Title } from "./HelloWorld/Title";
 import { ShortVideo, type ShortVideoProps } from "./ShortVideo";
 
 const SHORT_VIDEO_FPS = 30;
+const TARGET_SHORT_VIDEO_FRAMES = 900; // 30 seconds at 30 fps
+const VOICEOVER_TAIL_BUFFER_SECONDS = 1.0;
 
 const checkStaticAssetExists = async (assetPath: string): Promise<boolean> => {
   try {
@@ -35,11 +37,13 @@ const calculateShortVideoMetadata: CalculateMetadataFunction<
     checkStaticAssetExists("sfx/pop.mp3"),
   ]);
 
+  const voiceoverFrames = Math.ceil(
+    ((slowDurationInSeconds ?? 0) + VOICEOVER_TAIL_BUFFER_SECONDS) *
+      SHORT_VIDEO_FPS,
+  );
+
   return {
-    durationInFrames: Math.max(
-      60,
-      Math.ceil((slowDurationInSeconds + 0.5) * SHORT_VIDEO_FPS),
-    ),
+    durationInFrames: Math.max(TARGET_SHORT_VIDEO_FRAMES, voiceoverFrames),
     props: {
       ...props,
       hasMusic,
@@ -98,7 +102,7 @@ export const RemotionRoot: React.FC = () => {
       <Composition
         id="ShortVideo"
         component={ShortVideo}
-        durationInFrames={300}
+        durationInFrames={TARGET_SHORT_VIDEO_FRAMES}
         fps={SHORT_VIDEO_FPS}
         width={1080}
         height={1920}
@@ -108,7 +112,6 @@ export const RemotionRoot: React.FC = () => {
         }}
         calculateMetadata={calculateShortVideoMetadata}
       />
-
     </>
   );
 };
